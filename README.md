@@ -19,6 +19,10 @@ Trae una ventana (`MemOptimizer.exe`) y una versión de consola (`mem-optimizer.
 - Guarda una copia antes de cambiar la configuración y anota cada acción en `%LOCALAPPDATA%\MemOptimizer\actions.log`.
 - No usa internet, no tiene telemetría y solo usa APIs de Windows.
 
+## Descarga
+
+Descarga `MemOptimizer.exe` desde la [última versión](https://github.com/gonzalogjuka/mem-optimizer/releases/latest) y ábrelo; no hace falta instalar nada. Si Windows muestra un aviso de SmartScreen, pulsa *Más información → Ejecutar de todas formas* (el ejecutable no está firmado).
+
 ## Uso
 
 Abre `MemOptimizer.exe`. Analiza tu equipo al iniciarse. Para liberar RAM, ve a **Herramientas** y pulsa **Liberar RAM ahora (todo)**. Algunas acciones necesitan administrador; la app ofrece reiniciarse con esos permisos.
@@ -42,3 +46,7 @@ Necesitas el [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 ```
 
 Los ejecutables quedan en `dist\` y no necesitan .NET instalado.
+
+## Licencia
+
+[MIT](LICENSE)
