@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>mem-optimizer</AssemblyName>
     <RootNamespace>MemOptimizer.Cli</RootNamespace>
+    <ApplicationIcon>..\..\assets\MemOptimizer.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MemOptimizer.Core\MemOptimizer.Core.csproj" />

@@ -53,6 +53,7 @@ internal sealed class MainForm : Form
     public MainForm()
     {
         Text = $"MemOptimizer{(_elevated ? " (administrador)" : "")}";
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         MinimumSize = new Size(860, 560);
         Size = new Size(1040, 680);
         StartPosition = FormStartPosition.CenterScreen;

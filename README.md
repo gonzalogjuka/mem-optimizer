@@ -1,52 +1,52 @@
 # MemOptimizer
 
-Diagnóstico y optimización **segura** de la memoria RAM en Windows 10/11 x64.
+**Safe** RAM diagnostics and optimization for Windows 10/11 x64.
 
-Trae una ventana (`MemOptimizer.exe`) y una versión de consola (`mem-optimizer.exe`).
+It ships as a desktop app (`MemOptimizer.exe`) and a command-line tool (`mem-optimizer.exe`). The interface is in Spanish.
 
-## Qué hace
+## What it does
 
-- **Encuentra por qué tu RAM rinde menos de lo que debería**: XMP/EXPO desactivado, un solo canal, módulos mezclados, poca memoria, archivo de paginación mal configurado, fugas de memoria y más. Te explica cómo arreglar cada problema.
-- **Libera RAM al momento** con un clic: *Liberar RAM ahora*. Si lo prefieres, también puedes usar cada paso por separado: combinar páginas, recortar programas, vaciar cachés.
-- **Controla los programas**: prioridad de memoria por programa (por ejemplo, Discord o Steam en baja mientras juegas) y programas que arrancan con Windows.
-- **Prueba la RAM** con el Diagnóstico de memoria de Windows y te muestra el resultado.
+- **Finds why your RAM underperforms**: XMP/EXPO disabled, single-channel setups, mixed modules, low memory, a misconfigured page file, memory leaks and more. It explains how to fix each one.
+- **Frees RAM instantly** with one click: *Liberar RAM ahora* (Free RAM now). Each step is also available on its own: combine identical pages, trim programs, empty caches.
+- **Manages programs**: per-program memory priority (e.g. Discord or Steam on low while you play) and startup programs.
+- **Tests your RAM** with Windows Memory Diagnostic and shows the result.
 
-## Seguridad
+## Safety
 
-- El análisis solo lee: no cambia nada.
-- Antes de cada acción te pide confirmación. Ninguna se ejecuta sola en segundo plano.
-- Los procesos críticos de Windows nunca se tocan.
-- Guarda una copia antes de cambiar la configuración y anota cada acción en `%LOCALAPPDATA%\MemOptimizer\actions.log`.
-- No usa internet, no tiene telemetría y solo usa APIs de Windows.
+- The scan is read-only: it never changes anything.
+- Every action asks for confirmation. Nothing runs automatically in the background.
+- Critical Windows processes are never touched.
+- Settings are backed up before any change, and every action is logged to `%LOCALAPPDATA%\MemOptimizer\actions.log`.
+- No network access, no telemetry; it only uses Windows APIs.
 
-## Descarga
+## Download
 
-Descarga `MemOptimizer.exe` desde la [última versión](https://github.com/gonzalogjuka/mem-optimizer/releases/latest) y ábrelo; no hace falta instalar nada. Si Windows muestra un aviso de SmartScreen, pulsa *Más información → Ejecutar de todas formas* (el ejecutable no está firmado).
+Get `MemOptimizer.exe` from the [latest release](https://github.com/gonzalogjuka/mem-optimizer/releases/latest) and run it. No installation needed. If SmartScreen warns you, click *More info → Run anyway* (the executable is not signed).
 
-## Uso
+## Usage
 
-Abre `MemOptimizer.exe`. Analiza tu equipo al iniciarse. Para liberar RAM, ve a **Herramientas** y pulsa **Liberar RAM ahora (todo)**. Algunas acciones necesitan administrador; la app ofrece reiniciarse con esos permisos.
+Open `MemOptimizer.exe`; it scans your PC on startup. To free RAM, go to **Herramientas** (Tools) and click **Liberar RAM ahora (todo)** (Free RAM now). Some actions need administrator rights; the app offers to restart itself elevated.
 
-Desde la consola:
+From the command line:
 
 ```powershell
-mem-optimizer scan          # diagnóstico
-mem-optimizer free          # liberar RAM ahora (como administrador)
-mem-optimizer help          # todos los comandos
+mem-optimizer scan          # diagnostics
+mem-optimizer free          # free RAM now (as administrator)
+mem-optimizer help          # all commands
 ```
 
-Todas las acciones aceptan `--dry-run` para ver qué harían sin cambiar nada.
+Every action accepts `--dry-run` to show what it would do without changing anything.
 
-## Compilar
+## Build
 
-Necesitas el [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 ```powershell
 .\publish.ps1
 ```
 
-Los ejecutables quedan en `dist\` y no necesitan .NET instalado.
+The executables go to `dist\` and don't need .NET installed.
 
-## Licencia
+## License
 
 [MIT](LICENSE)
