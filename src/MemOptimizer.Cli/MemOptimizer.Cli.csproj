@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>mem-optimizer</AssemblyName>
+    <RootNamespace>MemOptimizer.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MemOptimizer.Core\MemOptimizer.Core.csproj" />
+  </ItemGroup>
+</Project>
