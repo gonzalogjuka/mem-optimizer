@@ -3,11 +3,14 @@ using System.Text;
 using MemOptimizer.Core;
 using MemOptimizer.Core.Actions;
 using MemOptimizer.Core.Analysis;
+using MemOptimizer.Core.Native;
 using MemOptimizer.Core.Probes;
 using static MemOptimizer.Core.ByteSize;
 
+// Has to go first: it decides where Console writes.
+bool elevatedCopy = ElevatedConsole.TryJoinCaller(ref args);
 Console.OutputEncoding = Encoding.UTF8;
-return Cli.Run(args);
+return Cli.Run(args, elevatedCopy);
 
 internal static class Cli
 {
@@ -23,16 +26,16 @@ internal static class Cli
 
           mem-optimizer free [--dry-run]
               Libera toda la RAM posible ahora: combina páginas, recorta todos los programas, vacía la caché
-              de archivos, escribe la memoria modificada y vacía la caché standby. Requiere administrador.
+              de archivos, escribe la memoria modificada y vacía la caché standby.
 
           mem-optimizer purge-standby [--all] [--dry-run]
-              Vacía la caché standby de baja prioridad (--all: toda). Requiere administrador.
+              Vacía la caché standby de baja prioridad (--all: toda).
 
           mem-optimizer flush-modified [--dry-run]
-              Escribe a disco la memoria modificada para que se pueda liberar al instante. Requiere administrador.
+              Escribe a disco la memoria modificada para que se pueda liberar al instante.
 
           mem-optimizer flush-filecache [--dry-run]
-              Vacía la caché de archivos del sistema (pasa a standby). Requiere administrador.
+              Vacía la caché de archivos del sistema (pasa a standby).
 
           mem-optimizer trim <pid|nombre>|--all [--dry-run]
               Recorta el working set de un proceso concreto (p. ej. "chrome") o de todos (--all).
@@ -42,10 +45,10 @@ internal static class Cli
               Archivo de paginación administrado por Windows, guardando antes una copia.
 
           mem-optimizer compression on|off [--dry-run]
-              Activa o desactiva la compresión de memoria. Requiere administrador.
+              Activa o desactiva la compresión de memoria.
 
           mem-optimizer combine [--dry-run]
-              Combina páginas de memoria idénticas (no saca nada de la RAM). Requiere administrador.
+              Combina páginas de memoria idénticas (no saca nada de la RAM).
 
           mem-optimizer priority <pid|nombre> <muy-baja|baja|media|inferior|normal> [--dry-run]
               Prioridad de memoria de un programa: con poca RAM, Windows libera antes la de prioridad baja.
@@ -56,7 +59,7 @@ internal static class Cli
               Programas que se inician con Windows y su memoria actual. Igual que el Administrador de tareas.
 
           mem-optimizer sysmain on|off [--dry-run]
-              Servicio SysMain (precarga de programas en RAM libre). Requiere administrador.
+              Servicio SysMain (precarga de programas en RAM libre).
 
           mem-optimizer memtest [--dry-run]
               Programa el Diagnóstico de memoria de Windows; el resultado aparece luego en 'scan'.
@@ -67,10 +70,14 @@ internal static class Cli
           mem-optimizer log
               Muestra el registro de acciones realizadas.
 
+          mem-optimizer version
+              Muestra la versión.
+
+        Todo se ejecuta como administrador: Windows pide permiso si hace falta.
         --dry-run simula la acción sin cambiar nada. Todas las acciones quedan registradas en:
         """;
 
-    public static int Run(string[] args)
+    public static int Run(string[] args, bool elevatedCopy)
     {
         var list = args.ToList();
         bool dryRun = TakeFlag(list, "--dry-run");
@@ -78,6 +85,19 @@ internal static class Cli
         {
             Console.WriteLine(Usage + " " + AppPaths.LogFile);
             return list.Count == 0 ? ExitUsage : ExitOk;
+        }
+        if (list is ["version" or "--version"])
+        {
+            Console.WriteLine($"mem-optimizer {typeof(Cli).Assembly.GetName().Version!.ToString(3)}");
+            return ExitOk;
+        }
+        // The elevated copy never asks again, so a policy that blocks elevation can't cause a loop.
+        if (!elevatedCopy && !Elevation.IsElevated)
+        {
+            if (ElevatedConsole.Relaunch(args) is { } exitCode)
+                return exitCode;
+            Console.Error.WriteLine("MemOptimizer necesita permisos de administrador y no se concedieron.");
+            return ExitFailed;
         }
 
         string command = list[0];
@@ -152,7 +172,7 @@ internal static class Cli
     private static void PrintReport(SystemSnapshot s, IReadOnlyList<Finding> findings)
     {
         var m = s.Memory;
-        Console.WriteLine($"MemOptimizer — {s.OsVersion}{(s.IsElevated ? " — administrador" : "")}");
+        Console.WriteLine($"MemOptimizer — {s.OsVersion}");
         Console.WriteLine(
             $"RAM {Format(m.TotalBytes)} · en uso {Format(m.UsedBytes)} · disponible {Format(m.AvailableBytes)} " +
             $"({Percent(m.AvailableBytes / (double)m.TotalBytes)}) · comprometida {Format(m.CommittedBytes)}/{Format(m.CommitLimitBytes)}");

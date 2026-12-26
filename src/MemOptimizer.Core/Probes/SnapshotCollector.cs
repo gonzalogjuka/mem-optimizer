@@ -19,6 +19,7 @@ public static class SnapshotCollector
             Processes: processes,
             Startup: StartupProbe.Collect(processes),
             SysMain: SysMainProbe.Collect(),
-            LastMemoryTest: MemoryTestProbe.Collect());
+            LastMemoryTest: MemoryTestProbe.Collect(),
+            Gaming: GamingProbe.Collect());
     }
 }

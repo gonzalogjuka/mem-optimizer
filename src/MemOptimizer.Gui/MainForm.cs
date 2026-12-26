@@ -1,9 +1,6 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using MemOptimizer.Core;
 using MemOptimizer.Core.Actions;
 using MemOptimizer.Core.Analysis;
-using MemOptimizer.Core.Native;
 using MemOptimizer.Core.Probes;
 using static MemOptimizer.Core.ByteSize;
 
@@ -13,15 +10,11 @@ internal sealed class MainForm : Form
 {
     private const int LeakScanSeconds = 60;
     private const int LeakScanIntervalSeconds = 5;
-    private const int ErrorCancelled = 1223; // user declined the UAC prompt
-
-    private readonly bool _elevated = Elevation.IsElevated;
 
     private readonly Label _summary = new() { Dock = DockStyle.Top, AutoSize = false, Height = 48, Padding = new Padding(8, 6, 8, 0) };
     private readonly Button _scan = new() { Text = "Analizar", AutoSize = true };
     private readonly Button _leaks = new() { Text = $"Buscar fugas ({LeakScanSeconds} s)", AutoSize = true };
     private readonly Button _export = new() { Text = "Exportar informe…", AutoSize = true, Enabled = false };
-    private readonly Button _elevate = new() { Text = "Reiniciar como administrador", AutoSize = true };
 
     private readonly ListView _findings = NewList(("Estado", 80), ("Hallazgo", 420));
     private readonly RichTextBox _detail = new() { Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = SystemColors.Window, DetectUrls = false };
@@ -52,7 +45,7 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = $"MemOptimizer{(_elevated ? " (administrador)" : "")}";
+        Text = $"MemOptimizer {typeof(MainForm).Assembly.GetName().Version!.ToString(3)}";
         Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         MinimumSize = new Size(860, 560);
         Size = new Size(1040, 680);
@@ -67,8 +60,6 @@ internal sealed class MainForm : Form
 
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(6) };
         toolbar.Controls.AddRange([_scan, _leaks, _export]);
-        if (!_elevated)
-            toolbar.Controls.Add(_elevate);
 
         var statusStrip = new StatusStrip();
         statusStrip.Items.AddRange([_status, _progress]);
@@ -81,7 +72,6 @@ internal sealed class MainForm : Form
         _scan.Click += async (_, _) => await ScanAsync(leakSeconds: 0);
         _leaks.Click += async (_, _) => await ScanAsync(LeakScanSeconds);
         _export.Click += (_, _) => Export();
-        _elevate.Click += (_, _) => RelaunchElevated();
         _findings.SelectedIndexChanged += (_, _) => ShowSelectedFinding();
         _fix.Click += async (_, _) => await ApplyFixAsync();
         _processes.SelectedIndexChanged += (_, _) =>
@@ -147,7 +137,7 @@ internal sealed class MainForm : Form
     {
         var actions = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, Padding = new Padding(8), WrapContents = false };
 
-        void Add(string text, string help, string confirmation, bool needsAdmin, Func<ActionResult> action, bool primary = false)
+        void Add(string text, string help, string confirmation, Func<ActionResult> action, bool primary = false)
         {
             var button = new Button { Text = text, AutoSize = true };
             if (primary)
@@ -155,7 +145,7 @@ internal sealed class MainForm : Form
                 button.Font = new Font(button.Font.FontFamily, 11f, FontStyle.Bold);
                 button.Padding = new Padding(10, 4, 10, 4);
             }
-            button.Click += async (_, _) => await RunActionAsync(confirmation, needsAdmin, action);
+            button.Click += async (_, _) => await RunActionAsync(confirmation, action);
             actions.Controls.Add(button);
             actions.Controls.Add(new Label { Text = help, AutoSize = true, MaximumSize = new Size(900, 0), Padding = new Padding(0, 0, 0, 10) });
         }
@@ -165,32 +155,37 @@ internal sealed class MainForm : Form
             "escribe la memoria modificada a disco y vacía la caché standby. Deja la máxima RAM libre (útil antes de abrir un juego " +
             "o programa pesado). Durante un rato los programas recargarán del disco lo que vuelvan a usar.",
             "¿Liberar toda la RAM posible ahora? Los programas abiertos pueden ir algo más lentos unos segundos mientras recargan.",
-            needsAdmin: true, () => MemoryCleaner.FreeAll(dryRun: false), primary: true);
+            () => MemoryCleaner.FreeAll(dryRun: false), primary: true);
         Add("Combinar páginas de memoria idénticas",
             "Fusiona páginas de RAM con el mismo contenido (Windows lo hace solo de vez en cuando). No saca nada de memoria, así que no hay recargas después.",
             "¿Combinar ahora las páginas de memoria idénticas? Tarda unos segundos.",
-            needsAdmin: true, () => MemoryCombiner.Combine(dryRun: false));
+            () => MemoryCombiner.Combine(dryRun: false));
         Add("Recortar todos los programas",
             "Saca de la RAM la memoria que los programas no están usando ahora mismo (como 'Recortar' en Procesos, pero con todos). " +
-            "Los procesos críticos de Windows no se tocan. Sin administrador solo recorta tus propios programas.",
+            "Los procesos críticos de Windows no se tocan.",
             "¿Recortar la memoria de todos los programas? Lo que vuelvan a usar se recarga solo.",
-            needsAdmin: false, () => WorkingSetTrimmer.TrimAll(dryRun: false));
+            () => WorkingSetTrimmer.TrimAll(dryRun: false));
         Add("Vaciar caché de archivos del sistema",
             "Saca de la RAM los archivos que Windows tiene abiertos en caché. Pasan a la caché standby.",
             "¿Vaciar la caché de archivos del sistema?",
-            needsAdmin: true, () => MemoryCleaner.FlushFileCache(dryRun: false));
+            () => MemoryCleaner.FlushFileCache(dryRun: false));
         Add("Escribir memoria modificada a disco",
             "Guarda en disco las páginas pendientes de escribir para que se puedan liberar al instante cuando haga falta RAM.",
             "¿Escribir ahora la memoria modificada a disco?",
-            needsAdmin: true, () => MemoryCleaner.FlushModified(dryRun: false));
+            () => MemoryCleaner.FlushModified(dryRun: false));
         Add("Vaciar caché standby (baja prioridad)",
             "Libera la caché de archivos poco usada. Útil si un juego da tirones cuando la memoria libre está casi a cero.",
             "¿Vaciar la parte de baja prioridad de la caché standby?",
-            needsAdmin: true, () => StandbyPurger.Purge(lowPriorityOnly: true, dryRun: false));
+            () => StandbyPurger.Purge(lowPriorityOnly: true, dryRun: false));
         Add("Vaciar toda la caché standby",
             "Igual que la anterior pero con toda la caché. Los programas abrirán archivos algo más lento hasta que se vuelva a llenar.",
             "¿Vaciar toda la caché standby?",
-            needsAdmin: true, () => StandbyPurger.Purge(lowPriorityOnly: false, dryRun: false));
+            () => StandbyPurger.Purge(lowPriorityOnly: false, dryRun: false));
+
+        Add("Probar la RAM (Diagnóstico de memoria de Windows)",
+            "Busca errores físicos en los módulos. Reinicia el equipo y tarda 10-20 minutos; el resultado aparece luego en Diagnóstico.",
+            "Windows te preguntará si quieres reiniciar ahora o hacer el test en el próximo inicio. Guarda tu trabajo antes. ¿Continuar?",
+            () => MemoryTest.Schedule(dryRun: false));
 
         return new TabPage("Herramientas") { Controls = { actions }, AutoScroll = true };
     }
@@ -336,7 +331,7 @@ internal sealed class MainForm : Form
     {
         if (_findings.SelectedItems.Count == 0 || _findings.SelectedItems[0].Tag is not Finding { Fix: not FixAction.None } f)
             return;
-        await RunActionAsync($"{Fixes.Describe(f.Fix)}.{Environment.NewLine}{Environment.NewLine}¿Continuar?", needsAdmin: true,
+        await RunActionAsync($"{Fixes.Describe(f.Fix)}.{Environment.NewLine}{Environment.NewLine}¿Continuar?",
             () => Fixes.Apply(f.Fix, dryRun: false));
     }
 
@@ -347,7 +342,7 @@ internal sealed class MainForm : Form
         await RunActionAsync(
             $"¿Recortar la memoria en RAM de {p.Name} (PID {p.Pid})?{Environment.NewLine}{Environment.NewLine}" +
             "El programa sigue funcionando; si vuelve a necesitar esa memoria, se recargará.",
-            needsAdmin: false, () => WorkingSetTrimmer.Trim(p.Pid.ToString(), dryRun: false));
+            () => WorkingSetTrimmer.Trim(p.Pid.ToString(), dryRun: false));
     }
 
     private async Task SetPrioritySelectedAsync(MemoryPriority priority)
@@ -356,7 +351,7 @@ internal sealed class MainForm : Form
             return;
         await RunActionAsync(
             $"¿Poner la prioridad de memoria '{MemoryPriorityManager.Name(priority)}' a {p.Name} (PID {p.Pid})?",
-            needsAdmin: false, () => MemoryPriorityManager.Set(p.Pid.ToString(), priority, dryRun: false));
+            () => MemoryPriorityManager.Set(p.Pid.ToString(), priority, dryRun: false));
     }
 
     private void UpdateStartupButtons()
@@ -372,19 +367,15 @@ internal sealed class MainForm : Form
             return;
         await RunActionAsync(
             $"¿{(enable ? "Activar" : "Desactivar")} '{e.Name}' al inicio de Windows?",
-            needsAdmin: e.Scope == StartupScope.Machine, () => StartupManager.SetEnabled(e.Name, enable, dryRun: false));
+            () => StartupManager.SetEnabled(e.Name, enable, dryRun: false));
     }
 
-    /// <summary>Confirm → run off the UI thread → report → refresh. Offers elevation instead of failing.</summary>
-    private async Task RunActionAsync(string confirmation, bool needsAdmin, Func<ActionResult> action)
+    /// <summary>Confirm → run off the UI thread → report → refresh.</summary>
+    private async Task RunActionAsync(string confirmation, Func<ActionResult> action)
     {
-        if (needsAdmin && !_elevated)
+        if (_busy)
         {
-            var answer = MessageBox.Show(this,
-                "Esta acción necesita permisos de administrador. ¿Reiniciar MemOptimizer como administrador?",
-                "Se requiere administrador", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-            if (answer == DialogResult.Yes)
-                RelaunchElevated();
+            _status.Text = "Espera a que termine la tarea en curso.";
             return;
         }
         if (MessageBox.Show(this, confirmation, "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
@@ -424,19 +415,6 @@ internal sealed class MainForm : Form
             return;
         File.WriteAllText(dialog.FileName, ReportJson.Serialize(_snapshot, _currentFindings, _currentLeaks));
         _status.Text = $"Informe guardado en {dialog.FileName}.";
-    }
-
-    private void RelaunchElevated()
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" })?.Dispose();
-            Close();
-        }
-        catch (Win32Exception e) when (e.NativeErrorCode == ErrorCancelled)
-        {
-            _status.Text = "Elevación cancelada.";
-        }
     }
 
     /// <summary>Live memory line; the slower full scan only runs on demand.</summary>

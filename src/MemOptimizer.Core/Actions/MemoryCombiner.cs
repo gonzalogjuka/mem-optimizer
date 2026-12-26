@@ -18,7 +18,7 @@ public static class MemoryCombiner
         if (dryRun)
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
-                "[simulación] Se combinarían las páginas de memoria idénticas. Requiere administrador; tarda unos segundos."));
+                "[simulación] Se combinarían las páginas de memoria idénticas. Tarda unos segundos."));
         }
         if (!Elevation.IsElevated)
             return ActionLog.Record(action, dryRun, new ActionResult(false, "Requiere ejecutar como administrador."));

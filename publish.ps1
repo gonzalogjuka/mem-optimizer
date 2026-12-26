@@ -18,7 +18,9 @@ foreach ($project in 'src/MemOptimizer.Cli', 'src/MemOptimizer.Gui') {
     if ($LASTEXITCODE -ne 0) { throw "Publish failed: $project" }
 }
 
-Get-ChildItem $dist -Filter *.exe | ForEach-Object {
-    $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
-    "{0,-22} {1,8:N1} MB  SHA256 {2}" -f $_.Name, ($_.Length / 1MB), $hash
-} | Tee-Object (Join-Path $dist 'SHA256SUMS.txt')
+# Same format as sha256sum, so "sha256sum -c SHA256SUMS.txt" can check it.
+$sums = Get-ChildItem $dist -Filter *.exe | ForEach-Object {
+    "{0}  {1}`n" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+}
+[IO.File]::WriteAllText((Join-Path $dist 'SHA256SUMS.txt'), -join $sums)
+$sums

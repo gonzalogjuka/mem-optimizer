@@ -22,7 +22,7 @@ public static class MemoryCleaner
         if (dryRun)
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
-                $"[simulación] Se escribiría a disco la memoria modificada ({Format(before.ModifiedBytes)}). Requiere administrador."));
+                $"[simulación] Se escribiría a disco la memoria modificada ({Format(before.ModifiedBytes)})."));
         }
         if (Denied(action, ProfilePrivilege) is { } denied)
             return denied;
@@ -46,7 +46,7 @@ public static class MemoryCleaner
         if (dryRun)
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
-                $"[simulación] Se vaciaría la caché de archivos del sistema ({Format(before)}). Requiere administrador."));
+                $"[simulación] Se vaciaría la caché de archivos del sistema ({Format(before)})."));
         }
         if (Denied(action, QuotaPrivilege) is { } denied)
             return denied;

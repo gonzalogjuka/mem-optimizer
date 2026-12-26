@@ -33,7 +33,7 @@ public static class WorkingSetTrimmer
                 : $"Recortados {t.Trimmed} proceso(s) '{name}': en RAM {Format(t.Before)} → {Format(t.After)}. " +
                   "Si el programa vuelve a usar esa memoria, se recarga (puede notarse un breve retardo).";
             if (t.Failures.Count > 0)
-                message += $" Sin acceso a {t.Failures.Count} (prueba como administrador): {string.Join(", ", t.Failures)}.";
+                message += $" Windows no permitió {t.Failures.Count}: {string.Join(", ", t.Failures)}.";
             return ActionLog.Record(action, dryRun, new ActionResult(t.Trimmed > 0, message));
         }
         finally
@@ -57,11 +57,7 @@ public static class WorkingSetTrimmer
                 : $"Recortados {t.Trimmed} programas: en RAM {Format(t.Before)} → {Format(t.After)}. " +
                   "Lo que vuelvan a usar se recarga solo (puede notarse un breve retardo al volver a cada programa).";
             if (t.Failures.Count > 0)
-            {
-                message += Elevation.IsElevated
-                    ? $" {t.Failures.Count} protegidos por Windows no se tocaron."
-                    : $" {t.Failures.Count} de otros usuarios o del sistema no se tocaron (como administrador sí).";
-            }
+                message += $" {t.Failures.Count} protegidos por Windows no se tocaron.";
             return ActionLog.Record(action, dryRun, new ActionResult(t.Trimmed > 0, message));
         }
         finally

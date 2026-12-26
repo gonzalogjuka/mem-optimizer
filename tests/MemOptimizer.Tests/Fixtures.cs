@@ -29,9 +29,12 @@ internal static class Fixtures
 
     public static SystemSnapshot Snapshot(HardwareInfo? hw = null, MemoryStatus? memory = null, PagefileInfo? pagefile = null,
         CompressionState compression = CompressionState.Enabled, IReadOnlyList<ProcessInfo>? processes = null,
-        IReadOnlyList<StartupEntry>? startup = null, ServiceState sysMain = ServiceState.Running, MemoryTestResult? memoryTest = null) =>
+        IReadOnlyList<StartupEntry>? startup = null, ServiceState sysMain = ServiceState.Running, MemoryTestResult? memoryTest = null, GamingInfo? gaming = null) =>
         new(DateTimeOffset.UnixEpoch, "test", false, hw ?? Hardware(), memory ?? Memory(),
-            pagefile ?? SystemManagedPagefile(), compression, processes ?? [], startup ?? [], sysMain, memoryTest);
+            pagefile ?? SystemManagedPagefile(), compression, processes ?? [], startup ?? [], sysMain, memoryTest, gaming ?? Gaming());
+
+    public static GamingInfo Gaming(int currentHz = 144, int maxHz = 144) =>
+        new([new DisplayInfo("Monitor 1", 1920, 1080, currentHz, maxHz)], PowerSaver: false, CpuMaxPercent: 100, GameMode: true, BackgroundRecording: false);
 
     public static StartupEntry Startup(string name, bool enabled = true, ulong memory = 0) =>
         new(name, $"\"C:\\Apps\\{name}.exe\"", StartupScope.User, StartupSource.Run, enabled, name, memory);

@@ -22,7 +22,7 @@ public static class StandbyPurger
         if (dryRun)
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
-                $"[simulación] Se vaciaría {what} (standby actual: {Format(before.StandbyBytes)}). Requiere administrador."));
+                $"[simulación] Se vaciaría {what} (standby actual: {Format(before.StandbyBytes)})."));
         }
         if (!Elevation.IsElevated)
             return ActionLog.Record(action, dryRun, new ActionResult(false, "Requiere ejecutar como administrador."));

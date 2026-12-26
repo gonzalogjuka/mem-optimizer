@@ -24,7 +24,7 @@ public static class SysMainManager
         if (dryRun)
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
-                $"[simulación] SysMain pasaría de {current} a {(enable ? "automático e iniciado" : "deshabilitado y detenido")}. Requiere administrador."));
+                $"[simulación] SysMain pasaría de {current} a {(enable ? "automático e iniciado" : "deshabilitado y detenido")}."));
         }
         if (!Elevation.IsElevated)
             return ActionLog.Record(action, dryRun, new ActionResult(false, "Requiere ejecutar como administrador."));

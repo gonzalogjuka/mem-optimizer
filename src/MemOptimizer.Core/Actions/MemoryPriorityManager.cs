@@ -71,7 +71,7 @@ public static class MemoryPriorityManager
                 " Dura hasta que el programa se cierre." +
                 (priority != MemoryPriority.Normal ? $" Para deshacer: mem-optimizer priority {target} normal" : "");
             if (failures.Count > 0)
-                message += $" Sin acceso a {failures.Count} (prueba como administrador): {string.Join(", ", failures)}.";
+                message += $" Windows no permitió {failures.Count}: {string.Join(", ", failures)}.";
             return ActionLog.Record(action, dryRun, new ActionResult(changed > 0, message));
         }
         finally

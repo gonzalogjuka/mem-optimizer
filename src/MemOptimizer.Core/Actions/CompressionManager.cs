@@ -15,7 +15,7 @@ public static class CompressionManager
         if (dryRun)
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
-                $"[simulación] Se ejecutaría '{cmdlet} -MemoryCompression' (ahora está {current}). Requiere administrador y reiniciar."));
+                $"[simulación] Se ejecutaría '{cmdlet} -MemoryCompression' (ahora está {current}). Requiere reiniciar."));
         }
         if (!Elevation.IsElevated)
             return ActionLog.Record(action, dryRun, new ActionResult(false, "Requiere ejecutar como administrador."));

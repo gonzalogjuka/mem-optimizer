@@ -73,6 +73,17 @@ public enum ServiceState { Unknown, Missing, Running, Stopped, Disabled }
 /// <summary>Latest Windows Memory Diagnostic result from the System event log.</summary>
 public sealed record MemoryTestResult(DateTimeOffset When, bool ErrorsFound);
 
+/// <param name="MaxHz">Highest refresh rate available at the current resolution.</param>
+public sealed record DisplayInfo(string Name, int Width, int Height, int CurrentHz, int MaxHz);
+
+/// <param name="CpuMaxPercent">Processor limit of the active power plan when plugged in; null if unknown.</param>
+public sealed record GamingInfo(
+    IReadOnlyList<DisplayInfo> Displays,
+    bool PowerSaver,
+    int? CpuMaxPercent,
+    bool GameMode,
+    bool BackgroundRecording);
+
 public sealed record SystemSnapshot(
     DateTimeOffset Timestamp,
     string OsVersion,
@@ -84,7 +95,8 @@ public sealed record SystemSnapshot(
     IReadOnlyList<ProcessInfo> Processes, // sorted by private bytes, descending
     IReadOnlyList<StartupEntry> Startup,
     ServiceState SysMain,
-    MemoryTestResult? LastMemoryTest);
+    MemoryTestResult? LastMemoryTest,
+    GamingInfo Gaming);
 
 public enum Severity { Ok, Info, Warning, Critical }
 

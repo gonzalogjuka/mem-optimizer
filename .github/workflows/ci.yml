@@ -1,0 +1,49 @@
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: "!startsWith(github.ref, 'refs/tags/')"
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test --nologo
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write      # signs the proof of where the files were built
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Check the version and take its notes
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "<Version>$version</Version>" Directory.Build.props || { echo "Directory.Build.props is not at $version"; exit 1; }
+          awk -v v="## $version" '$0 == v {on=1; next} /^## / {on=0} on' <(tr -d '\r' < CHANGELOG.md) > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+      - name: Test and build
+        shell: pwsh
+        run: ./publish.ps1
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*.exe
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/SHA256SUMS.txt --verify-tag --title "MemOptimizer ${GITHUB_REF_NAME#v}" --notes-file notes.md

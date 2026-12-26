@@ -32,7 +32,7 @@ public static class StartupManager
         if (dryRun)
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
-                $"[simulación] '{entry.Name}' ({Where(entry)}) quedaría {verb} al inicio.{(needsAdmin ? " Requiere administrador." : "")}"));
+                $"[simulación] '{entry.Name}' ({Where(entry)}) quedaría {verb} al inicio."));
         }
         if (needsAdmin && !Elevation.IsElevated)
             return ActionLog.Record(action, dryRun, new ActionResult(false, $"'{entry.Name}' es de todos los usuarios: requiere ejecutar como administrador."));

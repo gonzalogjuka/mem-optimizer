@@ -5,6 +5,7 @@
     <AssemblyName>MemOptimizer</AssemblyName>
     <RootNamespace>MemOptimizer.Gui</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\..\assets\MemOptimizer.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

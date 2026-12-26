@@ -28,7 +28,7 @@ public static partial class PagefileManager
         {
             return ActionLog.Record(action, dryRun, new ActionResult(true,
                 $"[simulación] Se guardaría una copia de la configuración actual ({currentText}) y se pasaría a " +
-                "'administrado por el sistema'. Requiere administrador y reiniciar."));
+                "'administrado por el sistema'. Requiere reiniciar."));
         }
         if (!Elevation.IsElevated)
             return ActionLog.Record(action, dryRun, new ActionResult(false, "Requiere ejecutar como administrador."));
@@ -59,7 +59,7 @@ public static partial class PagefileManager
 
         string text = backup.PagingFiles.Length == 0 ? "(desactivado)" : string.Join("; ", backup.PagingFiles);
         if (dryRun)
-            return ActionLog.Record(action, dryRun, new ActionResult(true, $"[simulación] Se restauraría: {text}. Requiere administrador y reiniciar."));
+            return ActionLog.Record(action, dryRun, new ActionResult(true, $"[simulación] Se restauraría: {text}. Requiere reiniciar."));
         if (!Elevation.IsElevated)
             return ActionLog.Record(action, dryRun, new ActionResult(false, "Requiere ejecutar como administrador."));
 

@@ -15,6 +15,7 @@ public static class Analyzer
     public const double NonPagedFraction = 0.10;
     public const double SingleProcessWarning = 0.50;
     public const int TopProcessGroups = 5;
+    public const int RefreshRateMargin = 10; // ignores 59/60 and 143/144 pairs
 
     public static IReadOnlyList<Finding> Analyze(SystemSnapshot s, IReadOnlyList<LeakSuspect>? leaks = null)
     {
@@ -33,6 +34,7 @@ public static class Analyzer
         CheckMemoryTest(s.LastMemoryTest, findings);
         CheckSysMain(s.SysMain, findings);
         CheckStartup(s.Startup, findings);
+        CheckGaming(s.Gaming, s.Hardware.IsLaptop, findings);
         foreach (var leak in leaks ?? [])
             findings.Add(LeakFinding(leak));
 
@@ -93,7 +95,7 @@ public static class Analyzer
                 "Entra en la BIOS/UEFI y activa el perfil XMP (Intel) o EXPO/DOCP (AMD). Es un ajuste soportado por el " +
                 "fabricante de la RAM; comprueba antes la velocidad máxima que admiten tu placa y tu procesador. " +
                 "Si el equipo se vuelve inestable, vuelve al perfil por defecto o baja un escalón de velocidad. " +
-                "Después, comprueba la estabilidad con 'mem-optimizer memtest'."));
+                "Después, comprueba la estabilidad con 'Probar la RAM' (pestaña Herramientas, o 'mem-optimizer memtest')."));
     }
 
     private static void CheckChannels(HardwareInfo hw, List<Finding> findings)
@@ -267,7 +269,7 @@ public static class Analyzer
                 "Compresión de memoria desactivada",
                 "Cuando falta RAM, Windows escribe las páginas al disco en lugar de comprimirlas en memoria, " +
                 "lo que es bastante más lento.",
-                "Actívala (es la opción por defecto de Windows; requiere administrador y reiniciar).",
+                "Actívala (es la opción por defecto de Windows; requiere reiniciar).",
                 FixAction.EnableCompression));
         }
     }
@@ -398,6 +400,60 @@ public static class Analyzer
                 $"{e.Name}: {(e.RunningPrivateBytes > 0 ? Format(e.RunningPrivateBytes) : "no está en ejecución")}")),
             "Desactiva los que no necesites nada más arrancar: mem-optimizer startup disable \"Nombre\" (o en la pestaña Inicio). " +
             "No se borra nada; es lo mismo que hace el Administrador de tareas y se revierte con 'startup enable'."));
+    }
+
+    /// <summary>Settings that cost performance in games. Advice only: nothing here is changed automatically.</summary>
+    private static void CheckGaming(GamingInfo g, bool laptop, List<Finding> findings)
+    {
+        int before = findings.Count;
+        // On a laptop these are often chosen on purpose, to save battery.
+        var severity = laptop ? Severity.Info : Severity.Warning;
+
+        foreach (var d in g.Displays.Where(d => d.MaxHz >= d.CurrentHz + RefreshRateMargin))
+        {
+            findings.Add(new Finding($"game.refresh.{d.Name}", severity,
+                $"Juegos: {d.Name} funciona a {d.CurrentHz} Hz y admite {d.MaxHz} Hz",
+                $"Con la resolución actual ({d.Width} × {d.Height}) puede mostrar más imágenes por segundo de las que muestra ahora.",
+                $"Configuración > Sistema > Pantalla > Pantalla avanzada > Elegir una frecuencia de actualización: {d.MaxHz} Hz. " +
+                "Windows vuelve atrás solo si no confirmas el cambio."));
+        }
+
+        if (g.PowerSaver)
+        {
+            findings.Add(new Finding("game.power", severity,
+                "Juegos: el plan de energía es 'Economizador'",
+                "Este plan reduce la velocidad del procesador para ahorrar energía.",
+                "Panel de control > Opciones de energía: elige 'Equilibrado' o 'Alto rendimiento'."));
+        }
+        if (g.CpuMaxPercent is < 100 and var max)
+        {
+            findings.Add(new Finding("game.cpulimit", severity,
+                $"Juegos: el plan de energía limita el procesador al {max} %",
+                "Con ese límite el procesador no llega a su velocidad máxima, ni siquiera cuando un juego la necesita. " +
+                "A veces se pone a propósito para bajar la temperatura o el ruido.",
+                "Opciones de energía > Cambiar la configuración avanzada > Administración de energía del procesador > " +
+                "Estado máximo del procesador: 100 %."));
+        }
+        if (g.BackgroundRecording)
+        {
+            findings.Add(new Finding("game.recording", Severity.Info,
+                "Juegos: Windows graba la pantalla en segundo plano mientras juegas",
+                "Sirve para guardar lo que acaba de pasar, pero usa memoria, disco y tarjeta gráfica todo el tiempo.",
+                "Si no lo usas: Configuración > Juegos > Capturas > desactiva la grabación en segundo plano."));
+        }
+        if (!g.GameMode)
+        {
+            findings.Add(new Finding("game.mode", Severity.Info,
+                "Juegos: el Modo de juego de Windows está desactivado",
+                "Da prioridad al juego y pospone las instalaciones de Windows Update mientras juegas.",
+                "Configuración > Juegos > Modo de juego > Activado."));
+        }
+
+        if (findings.Count == before)
+        {
+            findings.Add(new Finding("game", Severity.Ok, "Juegos: configuración de Windows correcta",
+                "Se revisó la frecuencia de los monitores, el plan de energía, la grabación en segundo plano y el Modo de juego.", ""));
+        }
     }
 
     private static Finding LeakFinding(LeakSuspect leak) => new(
